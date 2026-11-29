@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -194,5 +194,34 @@ describe("manifest, structured data and crawler files", () => {
     for (const key of ["X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy", "Content-Security-Policy"]) {
       assert.ok(keys.includes(key), key);
     }
+  });
+});
+
+describe("image weight", () => {
+  const MAX_BYTES = 400 * 1024;
+
+  function referencedImages() {
+    const found = new Set();
+    for (const match of html.matchAll(/(?:src|href)="([^"?#]+\.(?:png|jpe?g|webp|gif|avif))/g)) found.add(match[1]);
+    for (const icon of JSON.parse(read("manifest.json")).icons) found.add(stripQuery(icon.src));
+    const visit = (value) => {
+      if (typeof value === "string" && /\.(png|jpe?g|webp|gif|avif)$/.test(value) && !/projects\//.test(value)) found.add(value);
+      else if (value && typeof value === "object") Object.values(value).forEach(visit);
+    };
+    visit(SITE);
+    return [...found];
+  }
+
+  it("keeps every image the page or manifest loads under 400 KB", () => {
+    const images = referencedImages();
+    assert.ok(images.length >= 3, images.join(", "));
+    const heavy = images.filter((file) => statSync(path.join(ROOT, file)).size > MAX_BYTES);
+    assert.deepEqual(heavy, []);
+  });
+
+  it("provides manifest icons at 192 and 512 pixels", () => {
+    const sizes = JSON.parse(read("manifest.json")).icons.map((icon) => icon.sizes);
+    assert.ok(sizes.includes("192x192"));
+    assert.ok(sizes.includes("512x512"));
   });
 });

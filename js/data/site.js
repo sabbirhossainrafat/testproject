@@ -7,7 +7,7 @@ export const SITE = {
   specialization: "AI · Machine Learning · Cybersecurity",
   intro: "I study software engineering and build toward intelligent, secure systems, with a focus on AI, machine learning and cybersecurity.",
   location: "Uttara, Dhaka, Bangladesh",
-  photo: "assets/images/profile/profile.png",
+  photo: "assets/images/profile/profile.webp",
   cv: "./Sabbir_Hossain_Rafat_Academic_CV.pdf",
   email: "sabbirhossainrafat@gmail.com",
   whatsapp: "+8801755772612",
