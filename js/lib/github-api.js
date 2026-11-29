@@ -44,12 +44,17 @@ async function fetchAllRepositories() {
     const repos = [];
     const seenIds = new Set();
     let pageNumber = 1;
+    const visitedUrls = new Set();
     let url = `${API_ROOT}/users/${encodeURIComponent(SITE.githubUser)}/repos?type=owner&sort=updated&direction=desc&per_page=100&page=${pageNumber}`;
-    while (url) {
+    // Stop on a repeated URL so a Link header that points back at an earlier page cannot loop.
+    while (url && !visitedUrls.has(url)) {
+      visitedUrls.add(url);
       const page = await fetchPage(url, controller.signal);
+      let added = 0;
       for (const repo of page.repos) {
         if (repo?.id == null || seenIds.has(String(repo.id))) continue;
         seenIds.add(String(repo.id));
+        added += 1;
         repos.push({
           id: repo.id, name: repo.name, full_name: repo.full_name, html_url: repo.html_url,
           description: repo.description, homepage: repo.homepage, language: repo.language,
@@ -60,9 +65,10 @@ async function fetchAllRepositories() {
         });
       }
       // Link pagination is authoritative. The length fallback also handles API-compatible
-      // proxies that omit Link headers while still returning full 100-item pages.
+      // proxies that omit Link headers while still returning full 100-item pages, but only
+      // while each page still contributes new repositories.
       pageNumber += 1;
-      url = page.next || (page.repos.length === 100
+      url = page.next || (page.repos.length === 100 && added > 0
         ? `${API_ROOT}/users/${encodeURIComponent(SITE.githubUser)}/repos?type=owner&sort=updated&direction=desc&per_page=100&page=${pageNumber}`
         : null);
     }
