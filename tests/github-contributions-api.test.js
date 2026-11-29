@@ -131,6 +131,14 @@ describe("input restriction", () => {
     assert.equal(calls.length, 0);
   });
 
+  it("treats a URL that cannot be parsed as carrying a query and rejects it", async () => {
+    const { handler, calls } = build(() => okResponse());
+    const res = await call(handler, { url: "http://[::1" });
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.error, "query_not_supported");
+    assert.equal(calls.length, 0);
+  });
+
   it("allows only GET and HEAD", async () => {
     const { handler, calls } = build(() => okResponse());
     for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
