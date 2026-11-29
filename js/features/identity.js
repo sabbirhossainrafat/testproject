@@ -44,7 +44,6 @@ function renderAboutSection() {
 
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.location)}`;
   const facts = [
-    { label: "Date of birth", value: SITE.dateOfBirth, icon: "calendar" },
     { label: "Academic title", value: SITE.academicTitle, icon: "academic" },
     { label: "Current location", value: SITE.location, icon: "location", map: mapUrl, interactive: true }
   ];

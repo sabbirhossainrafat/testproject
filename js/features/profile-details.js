@@ -84,7 +84,6 @@ function renderPersonalAssets() {
 }
 
 function renderContactDetails() {
-  const whatsApp = `https://wa.me/${SITE.whatsapp.replace(/\D/g, "")}`;
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.location)}`;
   $("contact-photo").src = SITE.photo;
   const contactLink = (href, glyph, label, newTab = true) => {
@@ -95,7 +94,6 @@ function renderContactDetails() {
   };
   put("contact-details",
     contactLink(mapUrl, "location", SITE.location),
-    contactLink(whatsApp, "whatsapp", SITE.whatsapp),
     contactLink(`mailto:${SITE.email}`, "gmail", SITE.email, false));
   const telegram = SITE.social.find(([name]) => name === "Telegram")?.[1];
   const telegramButton = telegram && externalLink(telegram, "Telegram", "btn");

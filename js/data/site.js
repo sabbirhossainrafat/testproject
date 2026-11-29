@@ -1,16 +1,14 @@
 // Content and public profile details live in one place.
 export const SITE = {
   name: "Sabbir Hossain Rafat",
-  dateOfBirth: "20 February 2004",
   academicTitle: "B.Sc. in Software Engineering",
   title: "Software Engineering Student",
   specialization: "AI · Machine Learning · Cybersecurity",
   intro: "I study software engineering and build toward intelligent, secure systems, with a focus on AI, machine learning and cybersecurity.",
-  location: "Uttara, Dhaka, Bangladesh",
+  location: "Dhaka, Bangladesh",
   photo: "assets/images/profile/profile.webp",
   cv: "./Sabbir_Hossain_Rafat_Academic_CV.pdf",
   email: "sabbirhossainrafat@gmail.com",
-  whatsapp: "+8801755772612",
   githubUser: "sabbirhossainrafat",
   web3formsKey: "782d561c-9e11-498b-b46b-b873ce1ec59b",
   about: [
