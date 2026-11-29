@@ -23,6 +23,9 @@ function renderPersonalInterests() {
       button.tabIndex = active ? 0 : -1;
     });
     panel.setAttribute("aria-labelledby", buttons[index].id);
+    // Focus follows the selection immediately. Only the panel content waits for the fade, so
+    // a second key press is always handled by the tab that was just selected.
+    if (moveFocus) buttons[index].focus();
     panel.classList.add("is-changing");
     window.clearTimeout(categoryTimer);
     categoryTimer = window.setTimeout(() => {
@@ -30,7 +33,6 @@ function renderPersonalInterests() {
         el("li", { class: "interest-item" }, el("span", { class: "interest-marker", "aria-hidden": "true" }), el("span", { text: interest }))));
       panel.setAttribute("aria-labelledby", buttons[index].id);
       panel.classList.remove("is-changing");
-      if (moveFocus) buttons[index].focus();
     }, 100);
   };
   buttons.forEach((button, index) => {
