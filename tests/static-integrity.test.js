@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { MANUAL_PROJECTS } from "../js/data/manual-projects.js";
 import { SITE } from "../js/data/site.js";
 
 // These checks read the project files as text. They catch broken references (missing files,
@@ -223,5 +224,68 @@ describe("image weight", () => {
     const sizes = JSON.parse(read("manifest.json")).icons.map((icon) => icon.sizes);
     assert.ok(sizes.includes("192x192"));
     assert.ok(sizes.includes("512x512"));
+  });
+});
+
+describe("production address and social metadata", () => {
+  const ORIGIN = "https://sabbirhossainrafat.vercel.app";
+  const metaContent = (selector) => html.match(new RegExp(`<meta[^>]*${selector}[^>]*content="([^"]*)"`))?.[1];
+  const jsonLd = JSON.parse(html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  const canonical = html.match(/<link[^>]*rel="canonical"[^>]*href="([^"]*)"/)?.[1];
+
+  it("uses the approved address for the canonical link, og:url and the structured data", () => {
+    assert.equal(canonical, `${ORIGIN}/`);
+    assert.equal(metaContent('property="og:url"'), canonical);
+    assert.equal(jsonLd.url, canonical);
+  });
+
+  it("lists only the approved address in the sitemap and robots.txt", () => {
+    const sitemap = read("sitemap.xml");
+    const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+    assert.deepEqual(locations, [`${ORIGIN}/`]);
+    assert.match(read("robots.txt"), new RegExp(`^Sitemap: ${ORIGIN}/sitemap\\.xml$`, "m"));
+  });
+
+  it("leaves no placeholder address anywhere in the project files", () => {
+    const files = [html, read("sitemap.xml"), read("robots.txt"), read("manifest.json"), ...jsFiles.map(read)];
+    for (const text of files) assert.doesNotMatch(text, /SITE_URL|example\.com/);
+  });
+
+  it("shares one existing image of the stated size with matching alt text", () => {
+    const image = metaContent('property="og:image"');
+    assert.equal(metaContent('name="twitter:image"'), image);
+    assert.ok(image.startsWith(`${ORIGIN}/`), image);
+    const file = image.slice(ORIGIN.length + 1);
+    assert.ok(exists(file), file);
+    const data = readFileSync(path.join(ROOT, file));
+    assert.equal(`${data.readUInt32BE(16)}x${data.readUInt32BE(20)}`, `${metaContent('property="og:image:width"')}x${metaContent('property="og:image:height"')}`);
+    assert.ok(metaContent('property="og:image:alt"'));
+    assert.equal(metaContent('name="twitter:image:alt"'), metaContent('property="og:image:alt"'));
+  });
+});
+
+describe("project screenshots and case studies", () => {
+  it("has a real WebP screenshot under 400 KB and alt text for every project", () => {
+    assert.equal(MANUAL_PROJECTS.length, 3);
+    for (const project of MANUAL_PROJECTS) {
+      assert.ok(exists(project.preview), project.preview);
+      const data = readFileSync(path.join(ROOT, project.preview));
+      assert.equal(data.subarray(0, 4).toString("latin1"), "RIFF", project.preview);
+      assert.equal(data.subarray(8, 12).toString("latin1"), "WEBP", project.preview);
+      assert.ok(data.length < 400 * 1024, `${project.preview} is ${data.length} bytes`);
+      assert.ok(project.previewAlt.trim().length > 10, project.id);
+    }
+  });
+
+  it("gives every project the four case-study sections with finished text", () => {
+    for (const project of MANUAL_PROJECTS) {
+      const sections = project.caseStudy.sections ?? project.caseStudy;
+      for (const title of ["Role", "Technology stack", "Technical challenge", "Outcome"]) {
+        const section = sections.find((entry) => entry.title === title);
+        assert.ok(section, `${project.id}: ${title}`);
+        assert.ok(section.body.trim().length > 40, `${project.id}: ${title} is too short`);
+        assert.doesNotMatch(section.body, /Pending confirmation|Add your confirmed|Add only|Add a (specific|verifiable)/, `${project.id}: ${title}`);
+      }
+    }
   });
 });

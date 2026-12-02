@@ -7,7 +7,7 @@ A responsive portfolio built with semantic HTML, modular CSS, and native JavaScr
 ```text
 index.html                    Page structure, metadata and structured data
 manifest.json                 Web app manifest
-robots.txt, sitemap.xml       Crawler files (the sitemap needs the final domain)
+robots.txt, sitemap.xml       Crawler files for https://sabbirhossainrafat.vercel.app
 vercel.json                   Security headers, caching and clean URLs on Vercel
 package.json                  Test script and Node version; no dependencies
 .env.example                  Names the one server-side variable, without a value
@@ -32,7 +32,7 @@ docs/V1-RELEASE-CHECKLIST.md  Release checklist and the items only the owner can
 assets/icons/                 Local SVG icon sprites
 assets/images/branding/       Logo: the original plus 192 and 512 pixel PNG copies
 assets/images/profile/        Portrait: the original PNG plus the WebP copy the site loads
-assets/images/projects/       Project previews (not yet supplied)
+assets/images/projects/       Project screenshots (WebP), shown on the project cards
 assets/resume/                Reserved for a locally hosted CV
 Sabbir_Hossain_Rafat_Academic_CV.pdf and .docx   CV files, linked from the site
 ```
@@ -51,7 +51,7 @@ The contributions endpoint needs the Vercel runtime. With the Vercel CLI (not a 
 
 Run `npm test` (Node 22 or later; nothing to install). It uses Node's built-in test runner and covers the contributions endpoint with a fake GitHub upstream, the search ranking, the GitHub client, caching, repository and contribution summaries, the security headers, and static checks of file references, icons, ARIA ids, the manifest and structured data. The tests never contact the network.
 
-The release gate is a set of extra checks that stay skipped during normal runs because they describe work that is still pending. Run them with `RELEASE_CHECK=1 npm test` (PowerShell: `$env:RELEASE_CHECK = 1; npm test`). They pass only when the final domain, canonical metadata, case-study text, project screenshots and the owner's privacy decisions are all in place.
+The release gate is a set of extra checks that stay skipped during normal runs. Run them with `RELEASE_CHECK=1 npm test` (PowerShell: `$env:RELEASE_CHECK = 1; npm test`). They check the production address and social metadata, finished case-study text, project screenshots and the owner's privacy decisions, and all of them pass for V1.0.
 
 ## Content and assets
 
@@ -63,7 +63,7 @@ Only Drift Stream has a live demo link, and it is included exactly as provided; 
 
 - **GitHub Pages:** Publish the repository root. Static sections and interactive algorithms work; the contribution-trend endpoint and the security headers in `vercel.json` require Vercel.
 - **Vercel:** Import the directory with no build command. Add `GITHUB_TOKEN` as a server-only environment variable (see `.env.example`), with no `read:user` permission, so the daily activity summary can use public contribution data only. The token is read only by `api/github-contributions.js` and never sent to the browser. `vercel.json` adds browser security headers and asset caching.
-- Before launch, complete the domain-dependent items listed in `docs/V1-RELEASE-CHECKLIST.md`: the sitemap, the canonical URL and `og:url`, the social sharing image, and the structured-data `url`.
+- The production address `https://sabbirhossainrafat.vercel.app` is set in the canonical link, `og:url`, the sitemap, `robots.txt` and the structured data, and the social image is `assets/images/branding/logo-512.png`. If the address ever changes, update all of them together; the tests check that they agree.
 
 ## Environment variables
 
@@ -73,9 +73,9 @@ Only Drift Stream has a live demo link, and it is included exactly as provided; 
 
 No other environment variable exists. The Web3Forms access key in `js/data/site.js` is a public browser-side key by design; restrict it to the production domain in the Web3Forms dashboard.
 
-## Production configuration still required
+## Production checks that need the owner
 
-These items cannot be completed without the owner and are tracked, with exact files, in `docs/V1-RELEASE-CHECKLIST.md`: the final domain and the metadata that depends on it, the three project screenshots, the unfinished case-study sections, and the owner's recorded privacy decisions.
+The content for V1.0 is complete. These checks need the live deployment or the owner's accounts and are tracked in `docs/V1-RELEASE-CHECKLIST.md`: that the production address serves the site, the Web3Forms domain restriction, the `Strict-Transport-Security` header, the stability of the Drift Stream demo link, and the browser and assistive-technology checks. The CV PDF and DOCX are unchanged and still contain personal information that the owner has chosen to keep for V1.0; they should not be described as privacy-safe.
 
 ## Integrations
 
