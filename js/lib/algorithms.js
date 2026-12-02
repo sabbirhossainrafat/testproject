@@ -75,6 +75,46 @@ function dateKey(date) {
   return date.toISOString().slice(0, 10);
 }
 
+// Accepts only the contribution-day shape used across the portfolio:
+// { date: "YYYY-MM-DD", contributionCount: non-negative number }.
+// Any other shape is dropped instead of being silently counted as zero.
+export function normalizeContributionDays(days) {
+  if (!Array.isArray(days)) return [];
+  const byDate = new Map();
+  for (const entry of days) {
+    const date = entry?.date;
+    const count = entry?.contributionCount;
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const parsed = new Date(`${date}T00:00:00Z`);
+    if (Number.isNaN(parsed.getTime()) || dateKey(parsed) !== date) continue;
+    if (!Number.isFinite(count) || count < 0) continue;
+    byDate.set(date, Math.floor(count));
+  }
+  return [...byDate].map(([date, contributionCount]) => ({ date, contributionCount }));
+}
+
+// Repository totals count original repositories only; forks are excluded everywhere.
+// Returns null when the repository list is unavailable, so callers never guess a total.
+export function summarizeOriginalRepositories(repos) {
+  if (!Array.isArray(repos)) return null;
+  const originals = repos.filter((repo) => repo && repo.fork !== true);
+  const stars = originals.reduce((total, repo) => total + (Number(repo.stargazers_count) || 0), 0);
+  return { count: originals.length, stars };
+}
+
+// Items for the GitHub stat cards as [icon, value, label]. Repository and star totals
+// come only from the repository list, never from the profile's public_repos field,
+// because that field includes forks.
+export function buildGitHubStatItems(user, repos) {
+  const originals = summarizeOriginalRepositories(repos);
+  const followers = Number(user?.followers);
+  return [
+    ...(originals ? [["repositories", String(originals.count), "Original repositories"]] : []),
+    ...(user?.followers != null && Number.isFinite(followers) ? [["followers", String(followers), "Followers"]] : []),
+    ...(originals ? [["stars", String(originals.stars), "Stars across original repos"]] : [])
+  ];
+}
+
 export function summarizeContributions(days, now = new Date()) {
   const counts = new Map();
   for (const entry of days || []) {

@@ -6,11 +6,7 @@ function renderPersonalInterests() {
   put("lang-body", ...SITE.languages.map(([language, level]) =>
     el("li", {}, el("span", { class: "language-name", text: language }), el("span", { class: "language-level", text: level }))));
 
-  const categories = [
-    { id: "ai", label: "AI & Intelligent Systems", interests: ["Artificial Intelligence", "Machine Learning", "Intelligent AI Assistants"] },
-    { id: "security", label: "Technology & Security", interests: ["Cybersecurity", "Software Development", "Building Original and Meaningful Technology"] },
-    { id: "creative", label: "Creative Thinking", interests: ["Visual Storytelling", "Cinematic Aesthetics", "Creative Writing", "Human Behavior and Perception"] }
-  ];
+  const categories = SITE.interestGroups;
   const tabs = $("interest-tabs");
   const panel = $("int-body");
   let categoryTimer = 0;
@@ -27,6 +23,9 @@ function renderPersonalInterests() {
       button.tabIndex = active ? 0 : -1;
     });
     panel.setAttribute("aria-labelledby", buttons[index].id);
+    // Focus follows the selection immediately. Only the panel content waits for the fade, so
+    // a second key press is always handled by the tab that was just selected.
+    if (moveFocus) buttons[index].focus();
     panel.classList.add("is-changing");
     window.clearTimeout(categoryTimer);
     categoryTimer = window.setTimeout(() => {
@@ -34,7 +33,6 @@ function renderPersonalInterests() {
         el("li", { class: "interest-item" }, el("span", { class: "interest-marker", "aria-hidden": "true" }), el("span", { text: interest }))));
       panel.setAttribute("aria-labelledby", buttons[index].id);
       panel.classList.remove("is-changing");
-      if (moveFocus) buttons[index].focus();
     }, 100);
   };
   buttons.forEach((button, index) => {
@@ -57,7 +55,7 @@ function renderPersonalInterests() {
   put("hob-body", ...SITE.hobbies.map((hobby) => el("article", { class: "hobby-item" },
     el("span", { class: "hobby-icon", "aria-hidden": "true" }, icon(hobbyIcons[hobby] || "activity")),
     el("span", { text: hobby }))));
-  $("ambition-body").textContent = "Become an AI Security Specialist and build intelligent systems such as Lumex.";
+  $("ambition-body").textContent = SITE.ambition;
   initBeyondReveal();
 }
 
@@ -86,7 +84,6 @@ function renderPersonalAssets() {
 }
 
 function renderContactDetails() {
-  const whatsApp = `https://wa.me/${SITE.whatsapp.replace(/\D/g, "")}`;
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.location)}`;
   $("contact-photo").src = SITE.photo;
   const contactLink = (href, glyph, label, newTab = true) => {
@@ -97,7 +94,6 @@ function renderContactDetails() {
   };
   put("contact-details",
     contactLink(mapUrl, "location", SITE.location),
-    contactLink(whatsApp, "whatsapp", SITE.whatsapp),
     contactLink(`mailto:${SITE.email}`, "gmail", SITE.email, false));
   const telegram = SITE.social.find(([name]) => name === "Telegram")?.[1];
   const telegramButton = telegram && externalLink(telegram, "Telegram", "btn");

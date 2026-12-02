@@ -1,4 +1,5 @@
 import { SITE } from "../data/site.js";
+import { readCachedJson, writeCachedJson } from "./cache.js";
 
 const CACHE_KEY = "portfolio.github.public-repositories.v1";
 const CACHE_TTL = 30 * 60 * 1000;
@@ -6,11 +7,8 @@ const API_ROOT = "https://api.github.com";
 let requestPromise;
 
 function readCache() {
-  try {
-    const record = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    if (Array.isArray(record?.repos)) return record;
-  } catch { /* storage can be unavailable or malformed */ }
-  return null;
+  const record = readCachedJson(CACHE_KEY);
+  return Array.isArray(record?.repos) ? record : null;
 }
 
 export function getCachedPublicRepositories() {
@@ -46,12 +44,17 @@ async function fetchAllRepositories() {
     const repos = [];
     const seenIds = new Set();
     let pageNumber = 1;
+    const visitedUrls = new Set();
     let url = `${API_ROOT}/users/${encodeURIComponent(SITE.githubUser)}/repos?type=owner&sort=updated&direction=desc&per_page=100&page=${pageNumber}`;
-    while (url) {
+    // Stop on a repeated URL so a Link header that points back at an earlier page cannot loop.
+    while (url && !visitedUrls.has(url)) {
+      visitedUrls.add(url);
       const page = await fetchPage(url, controller.signal);
+      let added = 0;
       for (const repo of page.repos) {
         if (repo?.id == null || seenIds.has(String(repo.id))) continue;
         seenIds.add(String(repo.id));
+        added += 1;
         repos.push({
           id: repo.id, name: repo.name, full_name: repo.full_name, html_url: repo.html_url,
           description: repo.description, homepage: repo.homepage, language: repo.language,
@@ -62,15 +65,16 @@ async function fetchAllRepositories() {
         });
       }
       // Link pagination is authoritative. The length fallback also handles API-compatible
-      // proxies that omit Link headers while still returning full 100-item pages.
+      // proxies that omit Link headers while still returning full 100-item pages, but only
+      // while each page still contributes new repositories.
       pageNumber += 1;
-      url = page.next || (page.repos.length === 100
+      url = page.next || (page.repos.length === 100 && added > 0
         ? `${API_ROOT}/users/${encodeURIComponent(SITE.githubUser)}/repos?type=owner&sort=updated&direction=desc&per_page=100&page=${pageNumber}`
         : null);
     }
     repos.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
     const record = { repos, fetchedAt: Date.now(), source: "api" };
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(record)); } catch { /* caching is optional */ }
+    writeCachedJson(CACHE_KEY, record);
     return record;
   } finally {
     window.clearTimeout(timeout);
